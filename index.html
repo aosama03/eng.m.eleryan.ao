@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Eng. Mohamed Elaryan</title>
+  <link rel="stylesheet" href="main.css">
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+</head>
+
+<body class="p-3">
+
+    <div class="navTop text-center ">
+      <img class="ms-1" width="50" src="ap.png" alt="">
+      <h1>Eng. Mohamed Elaryan</h1>
+            <img width="50"  src="a.png" alt="">
+
+      
+    </div>
+
+  <!-- FORM -->
+  <form class="d-flex flex-column gap-2 mb-3">
+    <input id="name" class="form-control" placeholder="اليوم" />
+    <input id="job" class="form-control" placeholder="المهندس" />
+    <textarea id="moh" class="form-control" placeholder="المهام المطلوبه"></textarea>
+    <textarea id="nots" class="form-control" placeholder="ملاحظات"></textarea>
+    <button id="addBtn" class="btn btn-primary mt-2">اضافه</button>
+  </form>
+
+  <!-- TABLE -->
+  <table class="table table-bordered text-center">
+    <thead>
+      <tr>
+        <th>✔</th>
+        <th>اليوم</th>
+        <th>المهندس</th>
+        <th>المهام</th>
+        <th>ملاحظات</th>
+        <th>إجراءات</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBZNw4VD8KgzE8foeJNEdSlwxeSMzRru2U",
+      authDomain: "mypeopleproject-489b9.firebaseapp.com",
+      databaseURL: "https://mypeopleproject-489b9-default-rtdb.firebaseio.com",
+      projectId: "mypeopleproject-489b9",
+      storageBucket: "mypeopleproject-489b9.appspot.com",
+      messagingSenderId: "1020290509520",
+      appId: "1:1020290509520:web:edc62db32113fa12420cd5",
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    const nameInput = document.getElementById("name");
+    const jobInput = document.getElementById("job");
+    const mohInput = document.getElementById("moh");
+    const notsInput = document.getElementById("nots");
+    const addBtn = document.getElementById("addBtn");
+    const tableBody = document.getElementById("tableBody");
+
+    let editKey = null;
+
+    // LOAD
+    database.ref("people").on("value", snapshot => {
+      tableBody.innerHTML = "";
+      const data = snapshot.val();
+      if (!data) return;
+
+      localStorage.setItem("people", JSON.stringify(data));
+
+      Object.entries(data).forEach(([key, person]) => {
+        addRow(person, key);
+      });
+    });
+
+    // ADD / UPDATE
+    addBtn.onclick = e => {
+      e.preventDefault();
+
+      const person = {
+        name: nameInput.value,
+        age: jobInput.value,
+        city: mohInput.value,
+        nots: notsInput.value,
+        checked: false
+      };
+
+      if (editKey) {
+        database.ref("people/" + editKey).update(person);
+        editKey = null;
+        addBtn.textContent = "اضافه";
+      } else {
+        database.ref("people").push(person);
+      }
+
+      nameInput.value = jobInput.value = mohInput.value = notsInput.value = "";
+    };
+
+    // ROW
+    function addRow(person, key) {
+      const tr = document.createElement("tr");
+      if (person.checked) tr.classList.add("table-success");
+
+      tr.innerHTML = `
+        <td>
+          <input type="checkbox" ${person.checked ? "checked" : ""} />
+        </td>
+        <td>${person.name}</td>
+        <td>${person.age}</td>
+        <td>${person.city}</td>
+        <td>${person.nots}</td>
+        <td>
+          <button class="btn btn-warning btn-sm edit">تعديل</button>
+          <button class="btn btn-danger btn-sm delete">حذف</button>
+        </td>
+      `;
+
+      // CHECKBOX
+      tr.querySelector("input").onchange = e => {
+        const checked = e.target.checked;
+
+        tr.classList.toggle("table-success", checked);
+
+        database.ref("people/" + key).update({ checked });
+
+        const local = JSON.parse(localStorage.getItem("people")) || {};
+        if (local[key]) {
+          local[key].checked = checked;
+          localStorage.setItem("people", JSON.stringify(local));
+        }
+      };
+
+      // DELETE
+      tr.querySelector(".delete").onclick = () => {
+        if (confirm("متأكد من الحذف؟")) {
+          database.ref("people/" + key).remove();
+        }
+      };
+
+      // EDIT
+      tr.querySelector(".edit").onclick = () => {
+        nameInput.value = person.name;
+        jobInput.value = person.age;
+        mohInput.value = person.city;
+        notsInput.value = person.nots;
+
+        editKey = key;
+        addBtn.textContent = "تحديث";
+      };
+
+      tableBody.appendChild(tr);
+    }
+  </script>
+</body>
+</html>
